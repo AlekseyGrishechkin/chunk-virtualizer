@@ -1,6 +1,6 @@
 {
   "name": "@aleksey_grishechkin/react-chunk-virtualizer",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A React hook for list virtualization that renders items incrementally in chunks as the user scrolls.",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
