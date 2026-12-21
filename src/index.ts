@@ -1,2 +1,13 @@
 export { useChunkVirtualizer } from './useChunkVirtualizer'
-export type { UseChunkVirtualizerOptions, UseChunkVirtualizerReturn, VirtualItem } from './useChunkVirtualizer'
+export type {
+  ScrollAlignment,
+  ScrollDirection,
+  ScrollToIndexOptions,
+  UseChunkVirtualizerOptions,
+  UseChunkVirtualizerReturn,
+  VirtualItem,
+} from './types'
+
+
+
+
