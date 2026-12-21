@@ -5,6 +5,7 @@ A React hook for list virtualization (windowing) that renders items incrementall
 ## Features
 
 - **Hybrid Rendering:** Combines progressive chunk loading with virtual windowing.
+- **Programmatic Scrolling:** Built-in `scrollToIndex` with automatic chunk expansion, alignment options (`start`, `center`, `end`, `auto`), and a custom `requestAnimationFrame` smooth scroll engine that works reliably across multiple instances simultaneously.
 - **ResizeObserver Integration:** Automatically tracks the scroll container dimensions.
 - **Scroll Optimization:** Uses `requestAnimationFrame` and passive event listeners to throttle scroll updates.
 - **No Dependencies:** Written in TypeScript with zero external dependencies.
@@ -48,7 +49,7 @@ const VerticalList = ({ data }) => {
       ref={containerRef}
       style={{ height: '500px', overflowY: 'auto', position: 'relative' }}
     >
-      <div style={{ height: `${totalSize}px`, width: '100%', position: 'relative' }}>
+      <div style={{ height: totalSize, width: '100%', position: 'relative' }}>
         {virtualItems.map((virtualItem) => {
           const item = data[virtualItem.index];
           return (
@@ -59,8 +60,8 @@ const VerticalList = ({ data }) => {
                 top: 0,
                 left: 0,
                 width: '100%',
-                height: `${virtualItem.size}px`,
-                transform: `translateY(${virtualItem.start}px)`,
+                height: virtualItem.size,
+                transform: 'translateY(' + virtualItem.start + 'px)',
               }}
             >
               {item.title}
@@ -95,7 +96,7 @@ const HorizontalCarousel = ({ items }) => {
       ref={containerRef}
       style={{ width: '100%', overflowX: 'auto', position: 'relative' }}
     >
-      <div style={{ width: `${totalSize}px`, height: '200px', position: 'relative' }}>
+      <div style={{ width: totalSize, height: '200px', position: 'relative' }}>
         {virtualItems.map((virtualItem) => (
           <div
             key={virtualItem.index}
@@ -103,14 +104,70 @@ const HorizontalCarousel = ({ items }) => {
               position: 'absolute',
               top: 0,
               left: 0,
-              width: `${virtualItem.size}px`,
+              width: virtualItem.size,
               height: '100%',
-              transform: `translateX(${virtualItem.start}px)`,
+              transform: 'translateX(' + virtualItem.start + 'px)',
             }}
           >
             <img src={items[virtualItem.index].url} alt="" style={{ width: '100%', height: '100%' }} />
           </div>
         ))}
+      </div>
+    </div>
+  );
+};
+```
+
+### 3. Programmatic Scrolling (`scrollToIndex`)
+
+```tsx
+import React, { useRef } from 'react';
+import { useChunkVirtualizer } from '@aleksey_grishechkin/react-chunk-virtualizer';
+
+const JumpToItemList = ({ data }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const { virtualItems, totalSize, scrollToIndex } = useChunkVirtualizer({
+    itemCount: data.length,
+    itemSize: 40,
+    scrollContainerRef: containerRef,
+  });
+
+  return (
+    <div>
+      <button
+        onClick={() =>
+          scrollToIndex(500, {
+            align: 'center',
+            behavior: 'smooth',
+            duration: 300,
+          })
+        }
+      >
+        Jump to #500
+      </button>
+
+      <div
+        ref={containerRef}
+        style={{ height: '500px', overflowY: 'auto', position: 'relative' }}
+      >
+        <div style={{ height: totalSize, width: '100%', position: 'relative' }}>
+          {virtualItems.map((virtualItem) => (
+            <div
+              key={virtualItem.index}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                height: virtualItem.size,
+                transform: 'translateY(' + virtualItem.start + 'px)',
+              }}
+            >
+              {data[virtualItem.index]}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -134,7 +191,7 @@ const HorizontalCarousel = ({ items }) => {
 | `step` | `number` | `20` | Number of items added to the rendered limit when reaching the threshold boundary. |
 | `direction` | `'vertical' \| 'horizontal'` | `'vertical'` | Layout direction of the list. |
 | `overscan` | `number` | `5` | Number of extra items to render outside the visible viewport boundary to prevent blank spaces. |
-| `resetTrigger` | `any` | `undefined` | A primitive value (string, number, boolean). Changing this value automatically calls the `reset` function (useful for filtering or sorting). |
+| `resetTrigger` | `string \| number \| boolean` | `undefined` | Changing this value automatically calls the `reset` function (useful for filtering or sorting). |
 
 #### Return Value
 
@@ -143,7 +200,16 @@ const HorizontalCarousel = ({ items }) => {
 | `virtualItems` | `VirtualItem[]` | Array of items that should be rendered in the current viewport window. Each item contains `index`, `size`, and `start` coordinate. |
 | `totalSize` | `number` | The total height or width (in pixels) calculated for the inner wrapper spacer element. |
 | `loadedCount` | `number` | The current total number of items loaded into the chunk pool. |
-| `reset` | `() => void` | Function to manually scroll the container back to `0` and reset the chunk count to `initialCount`. |
+| `reset` | `() => void` | Function to manually scroll the container back to `0`, cancel active animations, and reset the chunk count to `initialCount`. |
+| `scrollToIndex` | `(index: number, options?: ScrollToIndexOptions) => void` | Programmatically scrolls to the target item index, automatically expanding `loadedCount` if the index is not yet loaded. |
+
+#### `ScrollToIndexOptions`
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `align` | `'start' \| 'center' \| 'end' \| 'auto'` | `'auto'` | Controls how the target item is aligned within the viewport (`'auto'` scrolls only if the item is outside the visible area). |
+| `behavior` | `'auto' \| 'smooth'` | `'auto'` | Uses instant jump (`'auto'`) or a custom `requestAnimationFrame` animation (`'smooth'`) with `easeOutCubic` easing. |
+| `duration` | `number` | `300` | Animation duration in milliseconds when `behavior` is set to `'smooth'`. |
 
 ---
 
